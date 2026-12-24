@@ -1,0 +1,637 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><link rel="icon" href="data:,"><meta name="application-version" content="0.017.000"><title>RE:LAND</title><meta property="og:title" content="RE:LAND">
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+body{margin:0;overflow:hidden;background:#81d8ff;color:#25445a;font: bold 16px system-ui,sans-serif;--gap:clamp(16px,3vw,36px);--bottom:calc(env(safe-area-inset-bottom) + clamp(24px,6vh,65px))}
+canvas{display:block}button{color:inherit;font:inherit;border:0;cursor:pointer;padding:0;display:grid;place-items:center}button:active{scale:.95}
+svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+header{position:absolute;top:calc(env(safe-area-inset-top) + var(--gap));left:var(--gap);right:var(--gap);display:flex;align-items:start;gap:12px}
+.white,header button,#panel{background:#fffef7f7;box-shadow:0 4px 0 #253d5926,0 6px 18px #23385720;border:2px solid white;border-radius:30px}
+header button,#close{width:52px;height:52px;border-radius:50%}
+#info{margin-right:auto;display:grid;justify-items:start;gap:10px}
+.white{display:flex;align-items:center;padding:0 18px 0 12px;gap:8px;height:50px;letter-spacing:2px;font-size:21px}
+#score{height:40px;font-size:16px;letter-spacing:1px;padding:0 14px 0 10px;gap:7px}
+#score svg{width:23px}small{font-size:13px;color:#708391}progress{appearance:none;height:8px;width:75px;border:0;border-radius:6px;overflow:hidden}progress::-webkit-progress-bar{background:#dce6e5}progress::-webkit-progress-value{background:#26bca4;border-radius:6px}
+#toast{position:absolute;left:50%;top:21%;transform:translateX(-50%);background:#17384cdb;color:white;border-radius:32px;padding:10px 18px;white-space:nowrap;pointer-events:none}
+#shade{position:fixed;inset:0;background:#16334970;display:grid;place-items:center} [hidden]{display:none!important}
+#panel{padding:22px;width:min(92vw,365px);text-align:center;max-height:95dvh;overflow:auto;touch-action:pan-y}
+#panel *{touch-action:pan-y}
+#close{float:right;width:34px;height:34px;background:#e5eeeb;font-size:22px}
+h2{margin:0 0 18px 34px;font-size:21px}#panel canvas{width:100%;border-radius:18px}p{font-size:14px;line-height:1.8;margin-bottom:0}
+.row{display:flex;align-items:center;padding:13px;border-bottom:1px solid #dde7e5;gap:12px}.row span{margin-left:auto}
+#reset{margin:18px auto 0;padding:12px 24px;color:white;background:#0ba28b;border-radius:30px}
+@media(max-width:600px),(max-height:550px){header{gap:7px}header button{width:42px;height:42px}svg{width:22px;height:22px}.white{font-size:17px;height:42px;padding:0 12px;gap:5px}#score{height:34px;font-size:14px}progress{width:48px}#info{gap:7px}}
+@media(max-height:500px){body{--bottom:15px;--gap:12px}#pad{width:98px}#take{width:78px;font-size:13px}}
+
+#dock{position:absolute;bottom:calc(26px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(92%,380px);display:grid;justify-items:center;gap:12px}
+#gps,#collect,.action{background:linear-gradient(#14b397,#008779);color:white;border-radius:40px;padding:15px 22px;border:3px solid white;box-shadow:0 4px 0 #164e5560,0 6px 16px #17495733;font-size:18px;display:flex;align-items:center;justify-content:center;gap:9px;letter-spacing:1px}
+#gps,#collect{width:100%}
+#pause,#trial,#stop,#mode{padding:10px 18px;border-radius:24px;color:#284862;background:#fffefaef;box-shadow:0 3px 8px #29485629;font-size:14px}
+#mode{font-size:12px;padding:6px 12px;letter-spacing:0}
+#zoom{position:absolute;right:var(--gap);top:45%;display:grid;gap:7px}
+#zoom button{width:42px;height:42px;font-size:23px;padding:0;letter-spacing:0;justify-content:center}
+#zoom button:first-child{font-size:13px;color:#fa6553}
+#toast{z-index:4;top:27%;font-size:14px}
+.action{margin:14px auto 5px;font-size:15px;padding:10px 19px}
+#status{letter-spacing:0}
+#collect:disabled{background:#34546be8;font-size:16px}
+#panel{border-radius:24px}
+@media(max-height:510px){#dock{gap:4px;bottom:16px}#gps,#collect{padding:6px;font-size:15px;width:auto}#trial,#stop{padding:6px 12px}#zoom{top:30%}}
+#links{display:flex;gap:10px;align-items:center}
+#collect{background:#245267e8;font-size:15px;padding:10px;width:max-content;pointer-events:none}
+.stock{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;text-align:left}.stock span{background:#edf4ee;padding:9px 5px;border-radius:8px}.stock b{float:right;color:#008579}
+.inside header,.inside #dock,.inside #zoom{display:none} .inside #room{position:fixed;inset:0;pointer-events:none;--sheet:min(38dvh,330px)}
+#bar,#sheet{pointer-events:auto;position:absolute;display:flex;align-items:center}
+#bar{left:4%;right:4%;top:calc(env(safe-area-inset-top) + 12px);justify-content:space-between}
+#bar button,#tools button{font-size:14px;padding:10px 14px;border-radius:32px;color:#285854;background:#fffdf5;box-shadow:0 2px 6px #25384822}
+#roomTitle{font-size:18px;color:#285854}
+#sheet{bottom:0;left:50%;transform:translateX(-50%);width:min(100%,730px);height:var(--sheet);background:#fffdf4;border-radius:26px 26px 0 0;box-shadow:0 -4px 20px #25493f1a;flex-direction:column;padding:13px 13px max(10px,env(safe-area-inset-bottom));gap:10px}
+#sheet,#sheet *{touch-action:pan-y}
+#hint{font-size:13px;line-height:1.6;text-align:center}
+#catalog{display:grid;grid-template-columns:1fr 1fr;gap:8px;overflow-y:auto;width:100%;align-content:start;padding-bottom:10px}
+#catalog button{display:block;min-width:0;border:2px solid #eae6d9;border-radius:15px;background:#fff;padding:10px 8px;text-align:left;font-size:14px}
+#catalog button.ok{border-color:#74c7ab;background:#edfff6}
+#catalog small{display:flex;flex-wrap:wrap;font-size:11px;margin-top:6px;line-height:1.6}
+#catalog small span{display:inline-block;white-space:nowrap;margin-right:6px}
+#catalog small span.need{color:#ab522e}
+#catalog b{display:block;color:#008775;font-size:11px;margin-top:5px}
+#tools{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#tools button{background:#e8eee9}
+#tools button:first-child{background:#008d76;color:white}
+#tools button:last-child{color:#ae4831}
+@media(min-width:720px){#catalog{grid-template-columns:repeat(3,1fr)}}
+@media(orientation:landscape) and (max-height:600px){#sheet{width:42%;left:auto;right:0;transform:none;height:100%;border-radius:18px 0 0 18px}#bar{right:45%}#roomTitle{font-size:14px}#links button{padding:5px 10px}}
+#opening{position:fixed;inset:0;pointer-events:none;background:linear-gradient(180deg,#50c5ff22,transparent 31%,transparent 57%,#142c4f80);text-align:center}
+#opening button{pointer-events:auto}
+.title header,.title #zoom,.title #dock,.inside #opening{display:none}
+#logo{position:absolute;left:50%;top:calc(8dvh + env(safe-area-inset-top));width:min(94vw,73dvh,660px);margin:0;transform:translateX(-50%) rotate(-4deg);filter:drop-shadow(0 6px 0 #18476144) drop-shadow(0 9px 13px #17445e44);animation:arrive .95s cubic-bezier(.18,.9,.28,1.2) both}
+#logo svg{width:100%;height:auto;display:block;overflow:visible;stroke:none}
+#logo text{font-family:'Hiragino Maru Gothic ProN','Hiragino Sans','Noto Sans CJK JP',sans-serif;stroke:none}
+#menu{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(5.6dvh + env(safe-area-inset-bottom));width:min(84vw,366px);display:grid;gap:13px;justify-items:center;animation:rise .7s .25s both}
+#menu button{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;border:3px solid white;box-shadow:0 4px 0 #25486060,0 9px 16px #1234542e,inset 0 -4px #14314f14;font-size:18px;min-height:59px;letter-spacing:.06em;border-radius:40px;padding:8px 14px;position:relative}
+#menu #gps{background:linear-gradient(#15bda3,#00988a)}
+#menu #trial{background:linear-gradient(#fffdfa,#fff3d8);color:#215168}
+#menu button:after{content:"";width:7px;height:7px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);position:absolute;right:22px}
+#menu button:hover{filter:brightness(1.06)}
+#menu button:active{transform:translateY(3px)}
+@keyframes arrive{from{opacity:0;transform:translate(-50%,-30%) scale(.75) rotate(-9deg)}}
+@keyframes rise{from{opacity:0;transform:translate(-50%,30px)}}
+@media(max-height:710px){#menu{bottom:calc(3dvh + env(safe-area-inset-bottom));gap:8px}#menu button{min-height:48px;font-size:16px}#logo{top:6dvh;width:min(91vw,68dvh)}}
+@media(max-height:540px) and (orientation:landscape){#menu{left:78%;bottom:50%;transform:translate(-50%,50%);width:37vw;animation:none}#logo{left:22%;width:40vw;top:29%}#menu button{min-height:43px;font-size:14px}#menu button:after{display:none}}
+@media(prefers-reduced-motion:reduce){#menu,#logo{animation:none}}
+#links{gap:6px}#links button{font-size:13px;padding:10px 11px}#shade{z-index:3}#menu #trial{font-size:18px}
+body{background:#171918;color:#eee9d9;font-family:"Hiragino Kaku Gothic ProN","Noto Sans CJK JP",sans-serif}
+#opening{background:radial-gradient(ellipse at 50% 43%,transparent 20%,#14120f52 65%,#080b0bce 100%),linear-gradient(#0d1011ab,transparent 36%,transparent 58%,#0d101194)}
+#logo{top:calc(7dvh + env(safe-area-inset-top));width:min(92vw,77dvh,690px);transform:translateX(-50%);filter:none;animation:arrival .85s ease-out}
+@keyframes arrival{from{opacity:0}}
+#logo svg{width:100%;height:auto}
+#logo .wordmark{font-family:"Helvetica Neue","Segoe UI",Roboto,Arial,sans-serif;font-weight:600;fill:#fff}
+#logo .accent{fill:#f1a24c}
+#logo .type{font-family:"Helvetica Neue","Segoe UI",Roboto,Arial,sans-serif;font-weight:500;font-size:19px;letter-spacing:7px;fill:#f4eedf}
+#menu{gap:10px;bottom:calc(5dvh + env(safe-area-inset-bottom));width:min(83vw,354px);z-index:1}
+#menu button,#menu #trial,#menu #gps{background:#131817ef;color:#f4eedf;border:1px solid #b3ab9375;border-radius:2px;box-shadow:0 4px 12px #090a0a38;min-height:54px;justify-content:flex-start;padding:11px 20px;letter-spacing:2px;font-size:16px}
+#menu #gps,.action,#tools button:first-child{background:#e89342;color:#191d1b;border:1px solid #ffbf6a}
+#menu #gps{background:#f1a24c;border-color:transparent;font-weight:700}
+#menu button,#menu #trial,#menu #gps,#opening button.customize,#opening button.gear{border-radius:12px;box-shadow:none}
+#menu #trial,#opening button.customize,#opening button.gear{background:#131817cc;border-color:#ffffff26}
+#menu button svg{width:21px;height:21px;margin-right:7px}
+#shade{background:#070a0bbe}
+.white,header button,#panel,#mode,#pause,#stop,#house,#collect,#toast,#bar button,#sheet,#tools button,#close,#zoom button,.action{background:#151b1bf5;border:1px solid #888a7966;color:#f2eddd;box-shadow:0 3px 6px #03090729;border-radius:3px}
+header{gap:6px}
+#info{gap:4px}
+#info .white{font-size:16px;height:39px;border-left:3px solid #f6a653}
+#info #score{height:30px;font:700 15px monospace}
+#mode{font-size:11px;color:#dbc5a8}
+#zoom button:first-child{color:#f5ac61}
+#toast{background:#151917ed;color:#ffbf76;font-size:13px;max-width:95vw;white-space:normal;text-align:center;min-width:250px;top:23%}
+#collect{font-size:13px;color:#dfbc89;padding:6px 12px}
+#dock{gap:7px}
+#vitals{width:min(330px,94vw);display:flex;gap:14px;padding:8px 13px;background:#131916ed;border:1px solid #746d5c;color:#efece0}
+#vitals span{flex:1;display:block;font-size:12px;text-align:left}
+#vitals b{float:right;font-family:monospace;color:#ffcb78}
+#vitals i{display:block;background:#393f3c;height:5px;margin-top:4px}
+#vitals u{display:block;height:100%;background:#eda446}
+#vitals #waterBar{background:#7fc0d5}#vitals #waterNum{color:#84d7f0}
+#vitals .low,#vitals .low b,#vitals.empty:before{color:#ff835d}
+#vitals.empty:before{content:'回収量低下';font-size:11px}
+#vitals.dry:before{content:'水切れ 回収1/10'}
+#vitals strong{font-size:12px;letter-spacing:1px}
+#panel{padding:16px;background:#151b1b}
+#panel p{color:#dcd4c3}
+#panel h2,#roomTitle{color:#f5b972;letter-spacing:2px}
+#panel h3{font-size:14px;text-align:left;margin-bottom:9px}
+.readout{font:700 14px monospace;color:#f4cd95;background:#2b322e;padding:10px}
+.stock span{background:#272d28;border-radius:0;color:#cac6bb;padding:8px;font-size:12px}
+.stock b{color:#f4b965}
+.ration{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #363c38;text-align:left;font-size:14px}
+.ration small{display:block;color:#c7b695;font-size:11px}
+.ration button{background:#ebb066;color:#171917;padding:9px 16px;font-size:14px}
+.ration button:disabled{background:#3f443c;color:#aca896}
+#roomTitle{font-size:16px}
+#bar button,#tools button{color:#e4e2d5;background:#272d2a}
+#tools button:last-child{color:#ff9461}
+#tools select,#tools #erect{background:#272d2a;color:#f2eddd;border:1px solid #888a7966;border-radius:3px;padding:9px;font-size:14px}#tools #erect{background:#e89342;color:#191d1b}
+#sheet{background:#141b19;border-top:2px solid #af8250;padding:12px}
+#hint{color:#e0d8c4;font-size:12px}
+#catalog button,#catalog button.ok{background:#232b28;color:#eee6d4;border:1px solid #434a43;border-radius:2px}
+#catalog button.ok{border-color:#cf904c;background:#322c21}
+#catalog small,#score small{color:#bcb9aa}
+#catalog small span.need{color:#ed9975}
+#catalog b,#catalog .effect{color:#fac176}
+@media(max-height:710px){#menu button,#menu #trial,#menu #gps{min-height:39px;padding:8px 16px}#menu{bottom:3dvh;gap:6px}}
+@media(max-height:540px) and (orientation:landscape){#menu{bottom:50%}#logo{top:32%}#dock{gap:3px}#vitals{padding:5px 10px}#info .white{height:31px}#collect{position:fixed;bottom:3px;left:-20vw;font-size:10px}}
+@media(prefers-reduced-motion:reduce){#logo{animation:none}}
+#objective{font-size:11px;background:#171b19e6;border:1px solid #9f764b;color:#f6b360;min-height:27px;width:auto;padding:4px 8px;border-radius:2px}
+#info #score svg{display:none}
+#score:before{content:'物資';color:#d8ceab;font-size:12px}
+@media(max-height:510px){#objective{display:none}}
+#opening .gear,header .gear,#bar .gear,#settingsClose{border:1px solid #787c6866;background:#161b1bee;color:#f5eddc;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:3px}
+.gear svg{width:23px;height:23px;stroke-width:1.7}
+#opening .gear{position:absolute;right:var(--gap);top:calc(12px + env(safe-area-inset-top));z-index:2}
+#bar .gear{width:40px;height:40px}
+header .gear{width:52px;height:52px}
+#bar{gap:6px}#roomTitle{margin:auto}
+#zoom{top:41%}
+#info #returnHere{width:auto;min-height:44px;white-space:nowrap}
+/* Settings fill the screen: every option fits on one page of a phone. */
+#settings{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;border:0;color:#eee9d9;background:#121816;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+#settings[open]{display:flex;flex-direction:column}
+#settingsHead{flex:none;display:flex;align-items:center;gap:8px;padding:7px 10px 0 16px;background:#1a211e;border-bottom:1px solid #353b34}
+#settingsTitle{font-size:18px;letter-spacing:.1em;margin:0;white-space:nowrap}
+#settingsClose{font-size:25px;width:44px;height:44px;margin-bottom:6px;background:#272e2a}
+#settings nav{display:flex;flex:1;align-self:stretch;justify-content:center}
+#settings nav button{flex:0 1 130px;padding:0 7px;background:none;font-size:13px;color:#a8ab9e;border-bottom:3px solid transparent;border-radius:0;white-space:nowrap}
+#settings nav button[aria-pressed=true]{color:#ffc07b;border-bottom-color:#e89342}
+#settingsBody{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 14px calc(14px + env(safe-area-inset-bottom));scrollbar-width:thin;scrollbar-color:#776c56 transparent}
+#settingsBody>div{max-width:940px;margin:auto}
+#help,#sources{max-width:680px!important}
+#settings h3{color:#ecad62;font-size:12px;margin:14px 0 6px;letter-spacing:.08em}
+#session{display:flex;align-items:center;gap:12px;margin-top:12px;padding:9px 10px 9px 14px;background:#2b231c;border-left:3px solid #ee9a44;border-radius:8px}
+#session div{flex:1;font-size:14px}
+#session #stop{background:#e89342;color:#191d1b;border:0;box-shadow:none;border-radius:8px;min-height:44px;padding:6px 14px;font-size:14px}
+#shortcuts,.tiles{display:grid;gap:7px}
+#shortcuts{grid-template-columns:repeat(3,1fr);margin-top:12px}
+#shortcuts button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;height:auto;min-height:62px;padding:8px 2px;font-size:12px;color:#f4e3c5;background:#252d29;border:1px solid #454d44;border-radius:8px}
+#shortcuts svg{width:21px;height:21px;color:#ffb867}
+.tiles{grid-template-columns:1fr 1fr}
+.tiles .wide{grid-column:1/-1}
+#settings [role=switch]{display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px;min-height:50px;padding:7px 10px 7px 12px;text-align:left;font-size:13px;line-height:1.35;background:#1f2623;border:1px solid #343b35;border-radius:8px}
+#settings summary,#settings a{display:flex;align-items:center;justify-content:space-between;width:100%;border-bottom:1px solid #343b35;padding:13px 0;gap:8px;font-size:15px;min-height:49px}
+#settings small,#settings #saved{display:block;color:#a7b0a5;font-size:11px;font-weight:500;margin-top:2px}
+#settings #saved{text-align:center;margin:12px 0 0}
+#settings .mix{display:flex;align-items:center;gap:10px;color:#cfcdbd;font-size:12px;min-height:50px}
+@media(min-width:700px){#shortcuts button{flex-direction:row;gap:9px;min-height:46px;font-size:14px}#options{display:grid;grid-template-columns:1fr 1fr;column-gap:22px;align-items:start}#session,#shortcuts,#saved{grid-column:1/-1}}
+@media(max-height:480px){#settingsHead{padding-top:2px}#settingsClose{height:38px;margin-bottom:2px}#session,#shortcuts{margin-top:8px}#settings h3{margin-top:9px}#settings [role=switch],#settings .mix{min-height:42px;padding-block:3px}}
+@media(max-width:350px){#settingsTitle{font-size:15px}#settings nav button{font-size:12px;padding:0 4px}#settingsHead{gap:4px;padding-left:10px}}
+.settings-head{display:flex;align-items:center;justify-content:space-between;padding:10px 14px 10px 20px}
+#settingsBody,#settingsBody *{touch-action:pan-y}
+#settings [role=switch]:after{content:'';width:42px;height:23px;flex-shrink:0;background:radial-gradient(circle at 11px center,#c7cabc 7px,transparent 8px),#3c443f;border-radius:14px}
+#settings [role=switch][aria-checked=true]:after{background:radial-gradient(circle at 31px center,#22251d 7px,transparent 8px),#eda354}
+#settings p{margin:8px 0 14px;line-height:1.75;font-size:14px;color:#d2d3c8;font-weight:500}
+#settings summary{cursor:pointer}#settings summary::after{content:'＋';color:#e7a95d}#settings details[open] summary::after{content:'−'}
+#settings a{text-decoration:none;color:#f4eddb;font-size:14px}
+#settings a::after{content:'↗';color:#eeab62}
+#settings button:focus-visible,#settings summary:focus-visible,#settings a:focus-visible{outline:2px solid #fbc575;outline-offset:-2px}
+@media(max-width:600px),(max-height:550px){header .gear{width:42px;height:42px}#bar button{padding:9px 10px;font-size:13px}#bar .gear{width:38px;height:38px}}
+@media(max-width:355px){#bar button{padding:8px 5px;font-size:12px}#roomTitle{font-size:13px}}
+@media(max-height:520px){#zoom{top:23%;gap:4px}#zoom button{height:36px;width:39px}#opening .gear{top:7px}}
+#opening .customize{display:flex;align-items:center;justify-content:center;gap:6px;background:#161b1bee;border:1px solid #837c6466;border-radius:3px;color:#f4e9d1;min-height:44px;padding:0 12px;font-size:13px}
+#opening .customize{position:absolute;pointer-events:auto;z-index:2;left:var(--gap);top:calc(12px + env(safe-area-inset-top))}
+.customize svg{width:18px;height:18px}
+#editor{padding:0;margin:auto;width:min(96vw,470px);height:min(94dvh,880px);max-width:none;max-height:none;background:#161c1a;color:#f2eddc;border:1px solid #635f50;border-top:3px solid #f3a44b;overflow:hidden}
+#editor::backdrop{background:#080b0bdf}
+#editor[open]{display:grid;grid-template-rows:auto minmax(0,47%) 1fr auto}
+#lookHead,#lookFoot{display:flex;align-items:center;justify-content:space-between;padding:6px 14px;gap:10px}
+#lookHead h2{font-size:18px;margin:0;letter-spacing:1px}
+#editor button{border-radius:3px;border:1px solid #485147;background:#252c28;min-height:39px;font-size:13px;padding:0 10px}
+#editor #cancelLook{font-size:23px;width:39px}
+#preview{position:relative;background:radial-gradient(ellipse at 49% 46%,#53574a,#222c29 61%,#0e1414);overflow:hidden;border-block:1px solid #414537}
+#turntable{position:absolute;inset:0;cursor:grab}
+#preview span{position:absolute;bottom:12px;left:12px;font-size:11px;color:#d7c8a9;pointer-events:none}
+#preview #flip{position:absolute;bottom:9px;right:9px;font-size:12px}
+#traits,#traits *{touch-action:pan-y}
+#traits{padding:2px 14px 15px;overflow-y:auto;overscroll-behavior:contain;scrollbar-color:#a78058 transparent}
+#traits div{display:flex;gap:5px;flex-wrap:wrap}
+#traits strong{font-size:13px;flex-basis:100%;margin-top:12px;color:#cdc9b9}
+#traits button{flex:auto;padding:4px 6px;display:flex;align-items:center;justify-content:center;gap:5px}
+#traits button[style]:before{content:'';width:13px;height:13px;background:var(--chip);border:1px solid #ffffff59;border-radius:50%}
+#traits button[aria-pressed=true]{color:#ffca89;background:#3e3021;border-color:#f3a44b}
+#lookFoot{padding:12px 14px;border-top:1px solid #45473d}
+#lookFoot #saveLook{background:#efa04a;color:#171611;flex:1;font-size:15px;min-height:44px}
+@media(min-aspect-ratio:11/10){
+ #editor{width:min(96vw,800px);height:min(96dvh,590px)}
+ #editor[open]{grid-template-columns:43% 57%;grid-template-rows:auto 1fr auto}
+ #lookHead{grid-column:span 2}
+ #preview{grid-row:2/4}
+ #preview span{top:7px;bottom:auto}
+}
+@media(max-height:540px){#opening .customize{top:7px;font-size:11px;min-height:36px}}
+#editor #faceZoom{position:absolute;right:9px;top:9px;font-size:12px}
+#info #returnHere.away{color:#ffb965;border-color:#f8b664}
+@media(max-height:520px){#zoom{top:19%}}
+#settings .mix input{min-width:0;flex:1;accent-color:#efa14b;touch-action:pan-y;height:36px;margin:0}
+#settings .mix output{font:600 13px monospace;color:#ffbf76;width:4ch;text-align:right}
+#settings [aria-checked=false]+.mix{opacity:.68}
+#info #steps{display:flex;align-items:center;width:auto;gap:6px;padding:6px 10px;border-radius:3px;border:1px solid #806442;background:#181d19f2;color:#ffbf78;font-size:12px;height:34px}
+#steps strong{font:700 16px monospace}
+#journal{padding:0;width:min(94vw,420px);max-width:none;max-height:92dvh;color:#f3ecda;background:#171d1b;border:1px solid #5a5c4d;border-top:3px solid #ed9943;border-radius:3px;overflow:auto;overscroll-behavior:contain}
+#journal,#journal *{touch-action:pan-y}
+#journal::backdrop{background:#090d0dde}
+#logTitle{margin:0;font-size:20px;letter-spacing:.12em}
+#journal button{background:#292f29;border:1px solid #525548;width:40px;height:40px;border-radius:3px;font-size:24px}
+#journal button:disabled{opacity:.35}
+#logMain{padding:0 18px 12px}
+#today,#journal nav,#daily div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#today{padding:13px 14px;background:linear-gradient(110deg,#392e22,#242923);border-left:3px solid #ee9a44;color:#e0ccaa;font-size:13px}
+#todayTotal{font:700 34px monospace;color:#ffbb6f}
+#km{color:#f3ede0;font:700 16px monospace}
+#journal nav{margin:14px 0 6px;font-size:14px}
+#daily div{height:37px;border-bottom:1px solid #333b34;font-size:13px;font-variant-numeric:tabular-nums}
+#daily span{width:82px}#daily b{min-width:76px;text-align:right}
+#daily i{height:6px;flex:1;background:#333c36}
+#daily u{display:block;height:100%;background:#90b4ab}
+#daily .current{color:#ffbd74}#daily .current u{background:#ed9e49}
+#weekTotal{text-align:right;margin:14px 0;color:#e7d4b3;font-size:14px}
+#journal p{font-size:12px;line-height:1.65;color:#b9beb2;font-weight:500}
+#journal #aid{color:#95d5e1}
+#debugOpen{width:auto;height:35px;background:#efaa52;color:#191a16;letter-spacing:1px;font:bold 13px monospace;padding:0 10px}
+#debugPanel{background:#171d1b;color:#eee9d9;border:1px solid #655f50;border-top:3px solid #efa04a;width:min(94vw,420px);max-width:none;max-height:92dvh;margin:auto;padding:0;overflow:auto;overscroll-behavior:contain}
+#debugPanel,#debugPanel *{touch-action:pan-y}
+#debugPanel::backdrop{background:#070c0bc9}
+#debugTitle{margin:0;font-size:20px}
+#debugBody{padding:0 16px 16px}
+#debugBody p{margin:0;font-size:13px;font-weight:500;color:#c3c7bb}
+#debugBody dl,#debugActions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#debugBody dl div{background:#252b26;padding:9px 12px;border-left:2px solid #c69556}
+#debugBody dt{font-size:12px;color:#cfccbc}
+#debugBody dd{margin:3px 0 0;font:700 21px monospace;color:#ffbd72}
+#debugPanel button{min-height:44px;background:#28302b;border:1px solid #555c4e;font-size:13px;border-radius:3px}
+#debugPanel #debugClose{font-size:22px;width:42px}
+#debugPanel #debugMap,#debugPanel #debugExit{width:100%;margin-top:9px}
+#debugPanel #debugMap{background:#eda34c;color:#191b17;font-size:15px;margin-top:18px}
+#links #pocketOpen{background:#202b28;color:#badfd7;border:1px solid #54665c;border-radius:3px}
+#pocket,#receipts{background:#151b19;color:#e6e1d1;border:1px solid #645e4d;width:min(94vw,420px);padding:0;max-height:92dvh;max-width:none;overflow:auto}
+#pocket,#pocket *,#receipts,#receipts *{touch-action:pan-y}
+#pocket::backdrop,#receipts::backdrop{background:#090d0dd9}
+#pocket{background:#020403;color:#91a49e;text-align:center;width:100vw;height:100dvh;max-height:none;border:0;margin:0}
+#pocket[open]{display:flex}
+#pocket>div{margin:auto;width:min(90%,360px);padding:22px 8px}
+#pocket h2,#receiptTitle{font-size:19px;margin:0}
+#pocket p{font-size:14px;margin:14px 0;line-height:1.65}
+#pocket small{font-weight:normal;display:block;color:#939d96}
+#pocketSteps{color:#d1b484;font:bold 44px monospace}
+#pocketStatus{color:#ddb985}
+#pocketClose,#receiptClose{background:#17201e;color:#eee5d3;border:1px solid #526054;border-radius:3px;height:46px}
+#pocketClose{width:100%;font-size:15px;margin-top:26px}
+#receiptClose{width:42px;font-size:23px}
+#receipts>p,#receiptList{margin:0 18px 12px;font-size:13px;color:#c4cbc2}
+#receiptList div{border-top:1px solid #43493f;padding:12px 0}
+#receiptList strong{color:#ffc276}
+#receiptList p{font-size:13px;margin:3px 0;font-weight:500}
+#dock #collect.interactive{pointer-events:auto;cursor:pointer}
+@media(max-width:350px){#links #pocketOpen{padding:8px 6px;font-size:12px}}
+#nearby{font-size:12px;background:#141b18e8;border:1px solid #576156;color:#bdd7cd;padding:6px 12px;border-radius:3px}
+@media(max-height:540px){#nearby{display:none}#dock #collect.interactive{position:static;font-size:11px}}
+#receiptList .rareFind{padding:12px;background:#382c1e;border-left:3px solid #f3ac50}
+#receiptList .rareFind b{display:block;color:#ffcb7e;margin-bottom:5px;font-size:14px}
+#dock #collect.imminent{border-color:#d59843;color:#ffcc80;background:#342819ed}
+#story{pointer-events:auto;position:absolute;left:4%;top:calc(env(safe-area-inset-top) + 66px);display:flex;align-items:center;gap:6px;font-size:14px;padding:9px 14px;border-radius:3px;color:#f5d5a0;background:#151b1bf0;border:1px solid #98774e;box-shadow:0 3px 6px #03090729;white-space:nowrap}
+#story svg{width:17px;height:17px}
+#storyState{font-size:11px;color:#d7be95}
+#storyState:not(:empty):before{content:'｜';color:#98774e}
+#diary{margin:auto;padding:0;border:0;width:min(100vw,720px);max-width:none;height:min(100dvh,990px);max-height:none;overflow:hidden;color:#332c22;background:#f2ead6;box-shadow:0 20px 100px #000a}
+#diary[open]{display:flex;flex-direction:column}
+#diary::backdrop{background:#080b0cd9}
+#diary,#diary *{touch-action:pan-y}
+#diary button{font:600 14px system-ui,sans-serif;min-height:42px;min-width:43px;background:transparent;padding:0 8px;border-radius:2px}
+#diary button:disabled{opacity:.35}
+#diary button:focus-visible{outline:2px solid #c58b42;outline-offset:-2px}
+.bookBar,.bookTools,#diaryNav{display:flex;align-items:center;justify-content:space-between;flex:none}
+.bookBar{padding:calc(5px + env(safe-area-inset-top)) 12px 5px;background:#202521;color:#f4e6c8}
+#diaryTitle{font:700 19px "Yu Mincho",serif;margin:0;letter-spacing:.22em}
+#diary #diaryClose{font-size:25px}
+.bookTools{padding:0 14px;background:#e9ddc2;border-bottom:1px solid #cbb897;color:#534734}
+#diaryState{margin-right:auto;font:700 12px monospace;letter-spacing:.15em}
+#diary #diaryMark{margin-left:6px;border-left:1px solid #c3af8f;min-width:76px}
+#diary #diaryMark[aria-pressed=true]{background:#853b28;color:#fff4d6}
+#paper,#chapters{flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#bdae93 transparent;outline:none;background:linear-gradient(90deg,#9070421f,transparent 4%,transparent 96%,#90704213),repeating-linear-gradient(175deg,#bc9e6310 0 1px,transparent 1px 4px)}
+#paper article,#chapters{padding:clamp(18px,4vw,34px) clamp(21px,6vw,56px) 24px}
+#paper article{font-family:"Yu Mincho","Hiragino Mincho ProN","Noto Serif CJK JP",serif;font-weight:500;letter-spacing:.035em;line-break:strict}
+#paper .entry,#chapters h3{font-size:clamp(16px,4vw,21px);letter-spacing:.08em;margin:0 0 18px;color:#743a22;font-weight:700}
+.diaryArt{width:100%;aspect-ratio:2.04;background:url(diary.webp) center top / 100% auto no-repeat;box-shadow:0 2px 6px #5e40132e;mix-blend-mode:multiply;margin:0 0 1.35em}
+#paper p{font:inherit;line-height:1.98;margin:.76em 0}
+#paper .reveal{margin:1.8em 0;text-align:center;font-weight:700;letter-spacing:.12em}
+#paper .space{height:.75em}
+#diaryNav{position:relative;border-top:1px solid #c5b79a;background:#e9ddc2;padding:9px 12px calc(9px + env(safe-area-inset-bottom))}
+#diaryProgress{position:absolute;top:-2px;left:0;height:3px;background:#9b472b}
+#diary #diaryNext,#diary #diaryPrev{min-width:98px}
+#diary #diaryNext{background:#303930;color:#fff3da}
+#folio{font:700 14px monospace;letter-spacing:.1em}
+#diary #chapters button{display:block;text-align:left;width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border-bottom:1px solid #c3b496;min-height:56px;font:500 15px serif}
+#chapters [aria-current]{background:#9d682020}
+#chapters .ribbon:before{content:'◆ ';color:#a44224}
+@media(max-height:540px) and (orientation:landscape){#menu{width:38vw;left:78%;transform:translate(-50%,50%);bottom:48%;gap:5px}#menu #trial,#menu #gps{font-size:14px;min-height:39px;padding:6px 12px}#storyState{display:none}.bookBar,#diaryNav{padding-block:1px}.diaryArt{width:46%;float:right;margin-left:1em}}
+/* Field display */
+#hud,#dock{width:min(480px,calc(100% - 24px));left:50%;right:auto;transform:translateX(-50%);color:#f6f2e5;font-variant-numeric:tabular-nums}
+#hud,#links,#extras{border:1px solid #aba38470;background:#151c1bf2;box-shadow:0 4px 16px #080e0e49;backdrop-filter:blur(10px)}
+#areaLabel{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis;font-size:13px;letter-spacing:1px;background:#15221ee6;color:#fff4d9;border:1px solid #aba38488;border-radius:16px;padding:5px 13px}
+#areaLabel:empty{display:none}
+#hud{top:calc(10px + env(safe-area-inset-top));pointer-events:none;border-radius:10px;overflow:visible;flex-direction:column;align-items:stretch;gap:0}
+.fixline,.progressline{display:flex;align-items:center;padding:7px 12px;gap:9px;font-size:11px}
+.fixline{background:#252c29;border-bottom:1px solid #a2937138}
+#status{display:flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}
+#status:before{content:'';width:7px;height:7px;border-radius:50%;background:#f6a64e;box-shadow:0 0 0 3px #f6a64e22}
+#hud #mode,#hud #score,#hud #collect,#hud #objective{background:none;box-shadow:none;border:0;padding:0;min-height:0;height:auto;width:auto;font-size:11px;letter-spacing:0;position:static}
+#hud #mode{margin-right:auto;color:#bac6bc;line-height:1.3}
+#hud #score,#hud #steps{white-space:nowrap;border-left:1px solid #ffffff30;padding-left:9px;color:#dad6c6}
+#hud #score:before{font-size:11px;margin-right:4px;color:inherit}
+#hud b{font:700 14px monospace;color:#ffbd72}
+#hud #vitals{width:auto;border:0;gap:18px;background:none;padding:7px 12px 8px;align-items:center}
+#hud #waterNum{color:#84d7f0}
+#hud #vitals i{height:4px;border-radius:3px;overflow:hidden}
+.progressline{border-top:1px solid #ffffff1e;justify-content:space-between;padding-block:5px;flex-wrap:wrap;gap:3px}
+#hud #objective{color:#dab887}
+#hud #collect{color:#e0dfcf;margin-left:auto}
+#hud #collect.imminent{color:#ffbc55}
+#dock{bottom:calc(14px + env(safe-area-inset-bottom));justify-items:stretch;gap:8px}
+#links{border-radius:19px;padding:5px;gap:2px}
+#dock #links button{min-width:0;flex:1;height:55px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;padding:0;background:none;color:#ece9df;border:0;border-radius:14px;box-shadow:none;font-size:11px;white-space:nowrap}
+#links svg{height:23px;width:23px}
+#dock #links .gear{width:auto;border:0;display:flex}
+#dock #links button:active{background:#454c44}
+#extras{display:grid;grid-template-columns:1fr 1fr;gap:6px;border-radius:16px;padding:9px;max-height:calc(100dvh - 115px);overflow:auto;touch-action:pan-y}
+#extras button{height:42px;background:#303733;border:1px solid #969c8530;padding:0;border-radius:9px;font-size:13px;color:#edeadf;width:100%;box-shadow:none}
+#extras #zoom{grid-column:1/-1;display:flex;position:static;gap:6px}
+#extras #zoom button{font-size:21px}
+#extras #zoom #north{font-size:14px;color:#ffbf76}
+#extras #pause{display:flex;align-items:center;justify-content:center;gap:6px}#extras #pause svg{width:16px;height:16px}
+#extras #pause[hidden]{display:none}
+#extras #cancel{display:none}#dock.pending #cancel{display:block;grid-column:1/-1;color:#ffac87;background:#422f26}
+#extras #debugOpen{grid-column:1/-1;color:#ffbe62}
+#dock.pending #links,#dock.pending #extras button:not(#cancel),#dock.pending #zoom{display:none}
+#extras #returnHere.away{color:#ffbd72;border-color:#ffbd7280}
+#toast{top:max(125px,19%)}
+@media(max-height:520px){
+ #hud{top:5px;width:min(94%,760px);display:grid;grid-template-columns:1.3fr 1fr}
+ .title #hud,.inside #hud{display:none}
+ .progressline{grid-column:1/-1;padding-block:2px}
+ #hud #vitals{padding-block:4px}
+ #dock{bottom:calc(5px + env(safe-area-inset-bottom))}
+ #dock #links button{height:42px}
+ #links svg{height:18px}
+ #toast{top:22%}
+}
+@media(max-width:360px){.fixline{gap:5px;padding-inline:8px}#hud #score,#hud #steps{padding-left:5px}.progressline{padding-inline:7px}#hud #objective,#hud #collect{font-size:10px}}
+#dotLegend{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 0;font-size:13px}
+#dotLegend span:before{content:'';background:var(--dot);display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
+#hud #objective{display:block}
+#placement{display:flex;justify-content:center;gap:4px}
+#placement button{font-size:13px;background:#303831;color:#eee6d4;padding:8px 14px;border:1px solid #686d5c}
+#placement button[aria-pressed=true]{background:#f2b361;color:#211c15}
+#stick{position:absolute;bottom:calc(100% + 16px);left:6px;width:112px;aspect-ratio:1;display:grid;place-items:center;touch-action:none;user-select:none;border-radius:50%;border:2px solid #fff6db94;background:radial-gradient(circle,#17221c55 52%,#111915a8 53%);box-shadow:0 3px 12px #1115;cursor:grab}
+#stick:before,#stick:after{content:"";position:absolute;width:4px;height:4px;border-radius:50%;background:#fff2d3;box-shadow:0 47px #fff2d3,0 -47px #fff2d3}
+#stick:after{transform:rotate(90deg)}
+#stick span{z-index:1;width:42px;height:42px;border-radius:50%;background:#eee7d7;border:3px solid #394840;box-shadow:0 3px 7px #10151088;pointer-events:none}
+#stick:active span{background:#ffbd72}
+#extras:not([hidden])~#stick{display:none}
+@media(max-height:540px){#stick{bottom:calc(100% + 6px);transform:scale(.8);transform-origin:bottom left}}
+/* Destination */
+#goalOpen{pointer-events:auto;display:flex;align-items:center;gap:7px;width:100%;min-height:36px;padding:4px 12px;background:#2b251c;border-top:1px solid #a2937138;border-radius:0 0 9px 9px;color:#e8d3ae;font-size:12px;text-align:left}
+#goalOpen svg{width:17px;height:17px;flex:none;color:#ffb04d}
+#goalArrow{display:none;flex:none;width:26px;height:26px;border:1px solid #ffb04d99;border-radius:50%;align-items:center;justify-content:center;background:#151c1b}
+#goalArrow svg{width:18px;height:18px}#goalArrow path{fill:#ffb04d;stroke:none}
+#goalOpen.set #goalArrow{display:flex}#goalOpen.set>svg{display:none}
+#goalLabel{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#goalOpen.set{color:#ffd08c}#goalOpen i{font-style:normal;font-size:17px;color:#ffb04d}
+#goalOpen:active{transform:none;background:#3b3020}
+#toast{top:max(185px,22%)}
+#finds{position:absolute;z-index:4;top:max(195px,23%);left:50%;transform:translateX(-50%);display:grid;gap:4px;width:max-content;max-width:95vw;pointer-events:none}
+#finds div{min-width:210px;padding:6px 14px;background:#151917ed;border:1px solid #888a7966;border-radius:3px;box-shadow:0 3px 6px #03090729;color:#f2eddd;font-size:13px;text-align:center;animation:find .18s ease-out}
+#finds .important{color:#ffbf76;border-color:#d59843;background:#342819f5}
+#toast:not([hidden])+#finds{margin-top:46px}
+@keyframes find{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){#finds div{animation:none}}
+#goalPanel{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;border:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);background:#121816;color:#eee9d9;overflow:hidden}
+#goalPanel[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#goalPanel::backdrop{background:#090d0d}
+#goalHead{display:flex;align-items:center;justify-content:space-between;padding:6px 10px 6px 16px;background:#1a211e;border-bottom:1px solid #353b34}
+#goalTitle{font-size:18px;margin:0;letter-spacing:.1em}
+#goalClose{width:44px;height:44px;font-size:25px;background:#272e2a;border:1px solid #787c6866;border-radius:3px}
+#goalView{position:relative;overflow:hidden}
+#goalMap{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#goalView small{position:absolute;left:0;bottom:0;padding:2px 6px;background:#121816c9;color:#c5cabb;font-size:9px;font-weight:500;pointer-events:none}
+#goalZoom{position:absolute;right:10px;top:10px;display:grid;gap:6px}
+#goalZoom button{width:44px;height:44px;font-size:22px;background:#151b1bf0;border:1px solid #888a7966;border-radius:8px}
+#goalSheet{padding:9px 14px calc(12px + env(safe-area-inset-bottom));background:#1a211e;border-top:2px solid #af8250;max-height:52dvh;overflow-y:auto}
+#goalSheet h3{margin:0 0 6px;font-size:12px;color:#ecad62;letter-spacing:.08em}
+#goalNote{margin:0 0 8px;font-size:12px;line-height:1.55;font-weight:500;color:#bdc4b7}
+#goalSpots{display:flex;gap:7px;overflow-x:auto;padding-bottom:5px;scrollbar-width:none}
+#goalSpots,#goalSpots *{touch-action:pan-x}
+#goalSpots:empty{display:none}
+#goalSpots button{flex:none;display:block;max-width:190px;min-height:50px;padding:7px 12px;text-align:left;background:#252d29;border:1px solid #454d44;border-radius:8px}
+#goalSpots b{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#goalSpots small{font-size:11px;color:#a8d9cc;font-weight:500}
+#goalSpots [aria-pressed=true]{border-color:#f3a44b;background:#3e3021}
+#goalPick{display:grid;gap:3px;margin:7px 0 10px;min-height:76px;align-content:start}
+#goalName{font-size:16px;color:#ffc77d}#goalSteps{font-size:13px}
+#goalReward{font-size:12px;line-height:1.5;color:#bdc4b7;font-weight:500}
+#goalButtons{display:flex;gap:8px}
+#goalButtons button{min-height:46px;border-radius:8px;font-size:15px}
+#goalSet{flex:1;background:#e89342;color:#191d1b}#goalSet:disabled{background:#3f443c;color:#aca896}
+#goalClear{padding:0 20px;background:#422f26;color:#ffac87}
+#pocket #pocketGoal{color:#ffc77d}#pocketGoal:empty{display:none}
+#arrivedAt{margin:0 0 10px;font-size:16px}
+#goBack{width:100%;border-radius:8px}
+@media(max-height:520px){
+ #goalOpen{grid-column:1/-1;min-height:30px;padding-block:2px}
+ #toast{top:max(125px,30%)}
+ #finds{top:112px;left:auto;right:12px;transform:none}#toast:not([hidden])+#finds{margin-top:0}
+ #goalPanel[open]{grid-template-columns:1fr minmax(290px,42%);grid-template-rows:auto minmax(0,1fr)}
+ #goalHead{grid-column:1/-1;padding-block:2px}#goalClose{height:38px}
+ #goalSheet{max-height:none;border-top:0;border-left:2px solid #af8250}
+}
+</style>
+<body class="title">
+<div id="opening"><button class="customize" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2Z"/></svg>キャラ編集</button><button class="gear" aria-label="設定" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.4 4.2 10 2h4l.6 2.2 1.9.8 2-1.1 2.7 2.8-1.1 2 .8 1.9 2.1.5v3.8l-2.1.5-.8 1.9 1.1 2-2.7 2.8-2-1.1-1.9.8L14 24h-4l-.6-2.2-1.9-.8-2 1.1-2.7-2.8 1.1-2-.8-1.9-2.1-.5v-3.8l2.1-.5.8-1.9-1.1-2 2.7-2.8 2 1.1Z" transform="translate(1.2 .3) scale(.9)"/><circle cx="12" cy="12" r="3.6"/></svg></button>
+<h1 id="logo" aria-label="RE:LAND">
+<svg viewBox="0 -42 660 232" aria-hidden="true">
+<text class="wordmark" textLength="600" lengthAdjust="spacing" x="30" y="112" font-size="122">RE<tspan class="accent">:</tspan>LAND</text>
+<text class="type" x="330" y="166" text-anchor="middle">JAPAN — DAY 1096</text>
+</svg>
+</h1>
+<div id="menu">
+<button id="gps"><svg viewBox="0 0 24 24"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0q0 5-8 13"/><circle cx="12" cy="9" r="3"/></svg>実地探索（GPS）</button>
+<button id="trial"><svg viewBox="0 0 24 24"><path d="M2 5 9 2 15 5 22 2V19L15 22 9 19 2 22Z M9 2V19M15 5V22"/></svg>デモ探索</button>
+</div></div>
+
+<header id="hud">
+ <span id="areaLabel"></span>
+ <div class="fixline">
+  <span id="status"></span><span id="mode"></span>
+  <span id="steps">今日 <b id="stepCount">0</b> 歩</span><span id="score"><b id="count">0</b>個</span>
+ </div>
+ <div id="vitals"><span><strong id="level"></strong> 体力<b id="staminaNum"></b><i><u id="staminaBar"></u></i></span><span>水分<b id="waterNum"></b><i><u id="waterBar"></u></i></span></div>
+ <div class="progressline"><span id="objective"></span><span id="collect"></span></div>
+ <button id="goalOpen" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22V3l13 5-13 5"/></svg><b id="goalArrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2l7.5 19L12 16.5 4.5 21z"/></svg></b><span id="goalLabel">今日の目的地を決める</span><i>›</i></button>
+</header>
+<div id="dock">
+ <div id="extras" hidden>
+  <div id="zoom"><button id="minus" aria-label="縮小">−</button><button id="north" aria-label="北を上に戻す"><span>▲ N</span></button><button id="plus" aria-label="拡大">＋</button></div>
+  <button id="returnHere" aria-label="現在地に戻る">現在地に戻る</button><button class="openJournal">歩数記録</button>
+  <button id="pause" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" d="M8 5v14m8-14v14" stroke-width="3"/></svg><span>一時停止</span></button>
+  <button id="debugOpen" hidden>DEBUG</button>
+  <button id="cancel">キャンセル</button>
+ </div>
+ <div id="stick" hidden role="group" aria-label="移動ジョイスティック"><span></span></div>
+ <div id="links">
+  <button id="more" aria-controls="extras" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M2 5 9 2 15 5 22 2V19L15 22 9 19 2 22Z M9 2V19M15 5V22"/></svg>マップ</button>
+  <button id="bag" aria-label="携行品と補給"><svg viewBox="0 0 24 24"><path d="M9 5V4Q9 1 12 1T15 5M4 20V11a8 7 0 0 1 16 0v9q0 2-2 2H6q-2 0-2-2ZM8 21v-7h8v7M11 9h2"/></svg>携行品</button>
+  <button id="house"><svg viewBox="0 0 24 24"><path d="M2 11 12 2 22 11M5 9v12h5v-7h4v7h5V9"/></svg>拠点</button>
+  <button id="pocketOpen" hidden><svg viewBox="0 0 24 24"><rect x="2" y="6" width="18" height="12" rx="2"/><path d="M23 10v4m-11-6-3 4h4l-3 4"/></svg>省電力</button>
+  <button class="gear" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.4 4.2 10 2h4l.6 2.2 1.9.8 2-1.1 2.7 2.8-1.1 2 .8 1.9 2.1.5v3.8l-2.1.5-.8 1.9 1.1 2-2.7 2.8-2-1.1-1.9.8L14 24h-4l-.6-2.2-1.9-.8-2 1.1-2.7-2.8 1.1-2-.8-1.9-2.1-.5v-3.8l2.1-.5.8-1.9-1.1-2 2.7-2.8 2 1.1Z" transform="translate(1.2 .3) scale(.9)"/><circle cx="12" cy="12" r="3.6"/></svg>設定</button>
+ </div>
+</div>
+<div id="room" hidden><div id="bar"><button id="back">‹ マップに戻る</button><div id="roomTitle">荒野の拠点</div><button id="stock">携行品</button><button class="gear" aria-label="設定" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.4 4.2 10 2h4l.6 2.2 1.9.8 2-1.1 2.7 2.8-1.1 2 .8 1.9 2.1.5v3.8l-2.1.5-.8 1.9 1.1 2-2.7 2.8-2-1.1-1.9.8L14 24h-4l-.6-2.2-1.9-.8-2 1.1-2.7-2.8 1.1-2-.8-1.9-2.1-.5v-3.8l2.1-.5.8-1.9-1.1-2 2.7-2.8 2 1.1Z" transform="translate(1.2 .3) scale(.9)"/><circle cx="12" cy="12" r="3.6"/></svg></button></div><button id="story" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM3 19q0-2 2-2h14M9 3v9l3-2 3 2V3"/></svg>ストーリー<span id="storyState"></span></button><div id="sheet"><div id="placement"><button id="grid">グリッド</button><button id="free">フリー</button><button id="view">外観</button></div><div id="hint"></div><div id="tools"></div><div id="catalog"></div></div></div>
+<dialog id="editor" aria-labelledby="lookTitle">
+ <div id="lookHead"><h2 id="lookTitle">キャラクター編集</h2><button id="cancelLook" aria-label="キャンセル">×</button></div>
+ <div id="preview"><div id="turntable"></div><span>ドラッグで回転</span><button id="faceZoom">顔を拡大</button><button id="flip">正面 / 背面</button></div>
+ <div id="traits"></div>
+ <div id="lookFoot"><button id="resetLook">初期に戻す</button><button id="saveLook">保存する</button></div>
+</dialog>
+<dialog id="diary" aria-labelledby="diaryTitle">
+ <div class="bookBar"><button id="diaryToc" aria-expanded="false" aria-controls="chapters">目次</button><h2 id="diaryTitle">終末日記</h2><button id="diaryClose" aria-label="タイトルに戻る">×</button></div>
+ <div class="bookTools"><span id="diaryState">RE:LAND</span><button id="smaller" aria-label="文字を小さく">あ−</button><button id="larger" aria-label="文字を大きく">あ＋</button><button id="diaryMark" aria-pressed="false">しおり</button></div>
+ <div id="paper" tabindex="-1" role="region" aria-label="日記の本文"></div>
+ <div id="chapters" hidden></div>
+ <div id="diaryNav"><i id="diaryProgress"></i><button id="diaryPrev">‹　前へ</button><span id="folio" aria-live="polite"></span><button id="diaryNext">次へ　›</button></div>
+</dialog>
+<dialog id="goalPanel" aria-labelledby="goalTitle">
+ <div id="goalHead"><h2 id="goalTitle">今日の目的地</h2><button id="goalClose" aria-label="目的地を閉じる">×</button></div>
+ <div id="goalView"><canvas id="goalMap" role="img" aria-label="目的地を選ぶ地図"></canvas><div id="goalZoom"><button id="goalIn" aria-label="拡大">＋</button><button id="goalOut" aria-label="縮小">−</button></div><small>© OpenFreeMap © OpenMapTiles © OpenStreetMap contributors</small></div>
+ <div id="goalSheet">
+  <h3>おすすめ</h3><p id="goalNote" role="status"></p><div id="goalSpots"></div>
+  <div id="goalPick" aria-live="polite"><strong id="goalName"></strong><span id="goalSteps"></span><span id="goalReward"></span></div>
+  <div id="goalButtons"><button id="goalClear" hidden>解除</button><button id="goalSet">今日の目標にする</button></div>
+ </div>
+</dialog>
+<dialog id="pocket" aria-labelledby="pocketTitle">
+ <div><h2 id="pocketTitle">省電力探索</h2><p id="pocketStatus"></p>
+ <strong id="pocketSteps"></strong> 歩 <p id="pocketItems"></p><p id="pocketGoal"></p>
+ <p>前を見て、安全な道を歩いてください。<br>歩数と物資は自動で記録します。</p>
+ <p id="wake"></p><small>画面をロックしたり、アプリを切り替えたりすると計測を休止します。</small>
+ <button id="pocketClose">立ち止まって地図に戻る</button></div>
+</dialog>
+<dialog id="receipts" aria-labelledby="receiptTitle">
+ <div class="settings-head"><h2 id="receiptTitle">回収履歴</h2><button id="receiptClose" aria-label="履歴を閉じる">×</button></div>
+ <p>新しい順に直近40件を表示します。</p><div id="receiptList"></div>
+</dialog>
+<dialog id="debugPanel" aria-labelledby="debugTitle">
+ <div class="settings-head"><h2 id="debugTitle">デバッグモード</h2><button id="debugClose" aria-label="地図に戻る">×</button></div>
+ <div id="debugBody">
+  <p>上野公園のテスト用データです。GPSは使用せず、本編の歩数・物資・拠点には反映されません。</p>
+  <dl><div><dt>歩数</dt><dd id="testSteps"></dd></div><div><dt>体力</dt><dd id="testHP"></dd></div><div><dt>水分</dt><dd id="testWater"></dd></div><div><dt>物資</dt><dd id="testStock"></dd></div></dl>
+  <div id="debugActions">
+   <button data-test="steps">＋1,000 歩</button><button data-test="water">水分を空に</button>
+   <button data-test="hurt">体力 −25</button><button data-test="heal">体力・水分を回復</button>
+   <button data-test="stock">全物資 ＋10ずつ</button><button data-test="reset">初期状態に戻す</button>
+   <button data-test="day">翌日へ</button><button data-test="week">7 日進める</button>
+   <button data-test="snapshot" style="grid-column:1/-1">テスト・実地の統計を保存（JSON）</button>
+  </div>
+  <p id="testStats"></p>
+  <button id="debugMap">探索画面へ</button>
+  <button id="debugExit">終了してタイトルへ</button>
+ </div>
+</dialog>
+<dialog id="journal" aria-labelledby="logTitle">
+ <div class="settings-head"><h2 id="logTitle">歩数記録</h2><button id="logClose" aria-label="歩数記録を閉じる">×</button></div>
+ <div id="logMain">
+  <div id="today"><div>今日の推定歩数<br><strong id="todayTotal"></strong> 歩</div><div id="km"></div></div>
+  <nav><button id="prevWeek" aria-label="前の7日間">‹</button><strong id="dates"></strong><button id="nextWeek" aria-label="次の7日間">›</button></nav>
+  <div id="daily"></div><div id="weekTotal"></div>
+  <p>実地探索の画面を開いて歩いた距離から推定します。デモやアプリを閉じている間の歩数は含みません。記録開始前の日は「―」で表示します。</p>
+  <p id="aid"></p>
+ </div>
+</dialog>
+<dialog id="settings" aria-labelledby="settingsTitle">
+ <div id="settingsHead"><h2 id="settingsTitle">設定</h2>
+ <nav aria-label="設定メニュー">
+  <button data-page="options" aria-pressed="true">メニュー</button>
+  <button data-page="help">ヘルプ</button>
+  <button data-page="sources">地図・出典</button>
+ </nav><button id="settingsClose" aria-label="設定を閉じる">×</button></div>
+ <div id="settingsBody">
+  <div id="options">
+   <div id="session" hidden><div><span id="sessionName"></span><small id="sessionNote"></small></div><button id="stop">タイトルに戻る</button></div>
+   <div id="shortcuts">
+    <button class="customize" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2Z"/></svg>キャラ編集</button>
+    <button class="openJournal" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M6 17v-5m6 5V4m6 13V8" stroke-width="2.4"/></svg>歩数記録</button>
+    <button id="historyOpen" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4ZM3 7l9 4 9-4M12 11v10"/></svg>回収履歴</button>
+   </div>
+   <div><h3>探索画面</h3><div class="tiles">
+    <button role="switch" class="wide" data-option="trail"><span>今日の歩行軌跡<small>この端末に当日分を保存。オフで削除</small></span></button>
+    <button role="switch" data-option="labels">物資の名前</button>
+    <button role="switch" data-option="radius">自動回収の範囲</button>
+    <button role="switch" data-option="mission">任務の進捗</button>
+    <button role="switch" data-option="notice">物資の回収通知</button>
+    <button role="switch" data-option="vibration"><span>回収時の振動<small>対応端末のみ</small></span></button>
+    <button role="switch" data-option="lite"><span>軽量モード<small>描画を抑える</small></span></button>
+   </div></div>
+   <div><h3>サウンド</h3><div class="tiles">
+    <button role="switch" data-option="sound">効果音</button>
+    <label class="mix"><input type="range" min="0" max="100" data-level="fxLevel" aria-label="効果音量"><output id="fxLevelValue"></output></label>
+    <button role="switch" data-option="music"><span>環境音<small>風・荒野・鳥の声</small></span></button>
+    <label class="mix"><input type="range" min="0" max="100" data-level="musicLevel" aria-label="環境音量"><output id="musicLevelValue"></output></label>
+   </div></div>
+   <p id="saved" role="status">変更はこの端末に自動保存されます。</p>
+  </div>
+  <div id="help" hidden>
+   <h3>任務　通信設備の復旧</h3>
+   <p>大停電から1,096日。荒野の拠点に通信アンテナと受信機を設置し、生存者の放送を探せ。</p>
+   <details open><summary>探索と自動回収</summary>
+    <p>実地探索では位置情報を許可し、安全な道を歩いてください。画面を注視せず、操作は立ち止まってから行ってください。デモでは画面左下のジョイスティックを倒すと上野公園を歩き、離すと止まります。デモの物資や設備は本編に持ち越せません。</p>
+    <p>物資は近くを歩くだけで自動回収します。車道、線路、私有地には入らないでください。回収範囲は半径30mです。通信アンテナを建てると40mに広がります。歩いて離れ、回収地点が現在地を中心に最大まで縮小した地図の外に出ると、同じ場所に物資が復活します。地図を指で動かしたり、拡大したりするだけでは復活しません。</p>
+    <p>小素材は種類ごとに色の違う丸で表示します。大きいマークはオレンジが食料、青が飲料、緑が資材です。重要な物資ほど大きく表示され、回収音も変わります。約10m歩くごとに範囲内の物資を1点回収します。7〜10回ごとの節目には、次の回収対象が金色の箱に変わり、設備1つ分の資材がまとまった重要物資箱を入手できます。未建設の設備を優先し、中身は携行品に自動で加わります。実地探索で歩かなかった日が多いと、保存水の回収地点が増えます。</p>
+   </details>
+   <details><summary>今日の目的地と到着報酬</summary>
+    <p>探索画面の上にある「今日の目的地を決める」から、その日の目標を1つ設定できます。地図をタップして好きな場所を選ぶか、片道5,000歩前後（往復で約1万歩）の「おすすめ」から選びます。歩数は直線距離を約1.3倍した推定です。デモでは上野公園の近い場所だけを選べます。</p>
+    <p>目的地まで約50mに近づくと到着です。設定してから歩いた歩数に応じて報酬を受け取れます。到着ごとに乾パン1個、1,000歩ごとに設備1台分の資材、2,500歩ごとに鯖の缶詰と保存水が1つずつ増えます（端数は四捨五入）。未建設の設備の資材を優先します。到着後は「帰り道も目標にする」で、出発地点までの帰りも目標にできます。目的地を変更すると歩数を数え直し、日付が変わると解除されます。</p>
+    <p>施設の営業時間や立ち入りの可否は確認していません。入れない場所や危険な場所には近づかず、目的地を変更してください。</p>
+   </details>
+   <details><summary>小素材の色一覧</summary><div id="dotLegend"></div></details>
+   <details><summary>省電力探索と回収履歴</summary>
+    <p>実地探索の「省電力」で3D描画を休止し、測位の間隔を広げます。画面を開いたまま歩き、立ち止まってから「設定」の「回収履歴」で確認できます。対応端末では自動ロックを一時停止します。</p>
+    <p>画面消灯中や他のアプリの使用中は計測を休止します。通信が切れても、ゲームを開いたままGPSが利用できれば歩数と回収の記録を続けます。地図は読み込み済みの範囲に限られます。</p>
+   </details>
+   <details><summary>地図の操作とGPS</summary>
+    <p>1本指でドラッグして移動し、フリックすると慣性で進みます。2本指を広げて拡大、つまんで縮小、ひねって回転できます。ダブルタップでその場所を拡大します。マウスはホイールで拡大・縮小、右ドラッグで回転できます。下のバーの「マップ」を開き、「現在地に戻る」をタップすると、プレイヤーの位置に戻ります。物資はプレイヤーの周囲でのみ回収します。「マップ」の＋と−で拡大・縮小し、▲ Nで北を上に戻します。デモ探索は「マップ」の「一時停止」で止められます。探索の終了とタイトルへの移動は「設定」で行います。地図の出典は設定の「地図・出典」で確認できます。</p>
+    <p>高速移動や位置の急なずれ、測位精度の低下を検出したときは歩数と回収を一時停止します。位置が安定すると自動で再開します。測位できない場合はブラウザの位置情報の許可を確認し、空の開けた安全な場所で再試行してください。</p>
+   </details>
+   <details><summary>歩数記録</summary><p>下の「マップ」か設定の「歩数記録」をタップすると日別の記録が開きます。実地探索中のGPS移動距離から1歩を約70cmとして推定します。測位精度が低い場合や速い移動は除外します。日付は端末の時刻に合わせて切り替わります。</p></details>
+   <details><summary>体力・水分と補給</summary>
+    <p>体力は時間や歩行では減りません。食料で体力を、飲料で水分を回復できます。水分は毎日満タンから始まり、歩くと減ります。保存水と緑茶は拾うとすぐに飲みます。道中の飲料を約9割回収すると、約1万歩で水分が尽きるのが目安です。水分がゼロの間は物資回収が約140mに1回（通常の約1/10）に減ります。体力だけがゼロの場合は約15mに1回です。</p>
+    <p>帰投時は体力を最低25まで回復します。水分がなく、保存水を持っていなければ拠点で1本受け取れます。雨水タンクがあれば水分が半分以下で受け取れます。</p>
+   </details>
+   <details><summary>荒野の拠点と設備の建設</summary>
+    <p>「拠点へ帰投」で実地探索の測位を終了します。支給キットでビニールシートの庇（3×3）、プレハブ（4×4）、小屋（5×5）から1つ選んで建てます。グリッドはマス単位、フリーはタップした位置に合わせます。建てたい設備を選び、空いている床をタップしてください。必要資材の数字は所持数／必要数です。</p>
+    <p>設置済みの設備をタップすると移動・回転・分解ができます。分解すると資材はすべて戻ります。同じ設備の効果は重複しません。</p>
+   </details>
+   <details><summary>保存データと位置情報</summary>
+    <p>本編の歩数記録・物資・体調・拠点と設定は、このブラウザに保存されます。別の端末とは同期されません。サイトデータを消去すると記録も消えます。</p>
+    <p>実地探索では地図の取得に必要な周辺のタイル番号を国土地理院とOpenFreeMapに送信します。回収済みの物資の識別番号をこのブラウザに保存します。「今日の歩行軌跡」がオンの間は歩いた道を薄い水色で表示し、この端末に当日分を保存します。設定でオフにすると削除されます。日付が変わると次の起動時または計測時に消えます。</p>
+    <p>目的地の地図を開くと、表示する範囲とおすすめを探す範囲（片道5,000歩前後）の地図タイル番号をOpenFreeMapに送信します。目的地と出発地点の座標はこの端末だけに当日分を保存し、到着・解除・日付の変更で削除します。</p>
+   </details>
+  </div>
+  <div id="sources" hidden>
+   <h3>地図データ</h3>
+   <p>国土地理院の地理院タイルとOpenFreeMapのデータを加工し、ゲーム用の街並みを生成しています。</p>
+   <a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">国土地理院（地理院タイル）</a>
+   <a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a>
+   <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener noreferrer">© OpenMapTiles</a>
+   <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">Data from © OpenStreetMap contributors</a>
+   <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">Open Database License（ODbL）</a>
+   <h3>安全に遊ぶために</h3>
+   <p>建物の高さ、植栽、道路の状態、物資の位置はゲーム内の表現です。現地の標識に従い、私有地や危険な場所には入らないでください。操作は安全な場所に立ち止まって行ってください。</p>
+  </div>
+ </div>
+</dialog>
+<div id="toast" hidden></div><div id="finds" role="status"></div><div id="shade" hidden><div id="panel"><button id="close">×</button><section></section></div></div>
+<script src="game.js"></script></html>
